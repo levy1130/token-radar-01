@@ -160,6 +160,52 @@
   // checks coverage from board.json, not from this page.
   function isWatchlist(r) { return r.rank <= DATA.watchlist_size && r.tvl_usd >= DATA.floor_usd; }
 
+  // Top 10 watchlist rows by implied value: the watchlist is the floor of the board, and its
+  // strongest rows are the radar's headline. Computed from the same data.js rows as the board,
+  // in the board's own order; it is a summary, not a second ranking.
+  function topWatchlist() {
+    return DATA.rows.filter(isWatchlist).sort(function (a, b) {
+      return b.implied_value_usd - a.implied_value_usd || b.tvl_usd - a.tvl_usd;
+    }).slice(0, 10);
+  }
+
+  function topStrip() {
+    var items = topWatchlist().map(function (r) {
+      return el('button', { type: 'button', class: 'strip-item', onclick: function () { openDetail(r.slug); } },
+        el('span', { class: 'strip-rank', text: '#' + r.rank }),
+        el('span', { class: 'strip-name', text: r.name }),
+        el('span', { class: 'strip-value num', text: fmtUsd(r.implied_value_usd) })
+      );
+    });
+    return el('section', { class: 'top10', 'aria-label': 'Top 10 watchlist protocols' },
+      el('h2', { text: 'Top 10 watchlist' }),
+      el('div', { class: 'strip' }, items)
+    );
+  }
+
+  // Export the currently filtered board (the same sort the table shows) as CSV, downloaded
+  // locally in the browser. No network: the file is built from data.js with a Blob.
+  function csvCell(v) {
+    var s = v === null || v === undefined ? '' : String(v);
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function exportCsv() {
+    var list = sortedRows(rows());
+    var lines = ['rank,protocol,category,chains,tvl_usd,change_7d,age_days,implied_value_usd'];
+    list.forEach(function (r) {
+      lines.push([r.rank, r.name, r.category || '', (r.chains || []).join(';'), r.tvl_usd, r.change_7d === null ? '' : r.change_7d, r.age_days === null ? '' : r.age_days, r.implied_value_usd].map(csvCell).join(','));
+    });
+    var blob = new Blob([lines.join('\n') + '\n'], { type: 'text/csv' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'token-radar-board.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
   function rows() {
     var q = state.q.trim().toLowerCase();
     return DATA.rows.filter(function (r) {
@@ -238,6 +284,7 @@
       el('div', { class: 'field' }, el('label', { for: 'chain', text: 'Chain' }), ch),
       el('label', { class: 'check', for: 'wl' }, wl, 'Watchlist only'),
       el('div', { class: 'field' }, el('span', { class: 'sub', text: 'Token status' }), el('div', { class: 'tabs' }, pre, live)),
+      state.tab === 'pre-token' ? el('button', { class: 'button export', type: 'button', text: 'Export CSV', onclick: exportCsv }) : null,
       el('span', { class: 'count', text: state.tab === 'pre-token' ? rows().length + ' rows shown' : DATA.live.length + ' live-token protocols' })
     );
   }
@@ -397,6 +444,7 @@
     var shell = el('div', { class: 'shell' });
     shell.appendChild(header());
     shell.appendChild(lede());
+    if (state.tab === 'pre-token') shell.appendChild(topStrip());
     shell.appendChild(controls());
     shell.appendChild(state.tab === 'pre-token' ? boardTable() : liveTable());
     if (state.tab === 'pre-token') shell.appendChild(modelPanel());

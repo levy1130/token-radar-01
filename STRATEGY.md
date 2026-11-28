@@ -58,6 +58,29 @@ Seven steps per protocol, derived from its category, chains, TVL and age:
 
 Every step states its cost and its time.
 
+## Top-10 strip and CSV export
+
+The dashboard opens with a "Top 10 watchlist" strip: the ten watchlist protocols
+with the highest implied value, each showing rank, name and implied value, computed
+in the browser from the same `data.js` rows as the board (watchlist = rank within
+the watchlist size and TVL at or above the $50M floor). Clicking a strip item opens
+that protocol's detail view. It is a summary, not a second ranking: the order is
+the board's own order.
+
+The controls row has an Export CSV button. It downloads exactly the rows the board
+currently shows — same filters, same sort — as `token-radar-board.csv`, with columns
+rank, protocol, category, chains, tvl_usd, change_7d, age_days, implied_value_usd.
+The file is built in the browser from `data.js` with a Blob; nothing is sent
+anywhere, and the page stays offline.
+
+## Caps at a glance
+
+Every multiplier in model radar-2 is bounded, so no single snapshot figure can
+dominate the board: growth is clamped to −60%…+120% (multiplier 0.64–1.72), age to
+1460 days (maturity 0.55–1.00), chain breadth to 8 chains (0.90–1.00), and TVL is
+log-dampened with power 0.85. The largest implied value on the board is under
+$0.5B; values are forced strictly decreasing so the ranking is total.
+
 ## Dashboard
 
 Dark theme, one palette. The board is sortable (rank, name, TVL, 7d, age, implied value)
